@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Instagram – kopiuj link / pobierz zdjęcia i wideo
 // @namespace    jakubjakubiak.instagram-media
-// @version      1.5.0
-// @description  Czyści linki z igsh (śladu Twojego konta). Pasek na zdjęciach i filmach Instagrama: kopiuj link, otwórz w pełnej rozdzielczości, pobierz. Karuzele: pobierz wszystko. Przywraca też prawy klik na zdjęciach.
+// @version      1.6.0
+// @description  Pasek czasu z przewijaniem na filmach. Czyści linki z igsh (śladu Twojego konta). Pasek na zdjęciach i filmach Instagrama: kopiuj link, otwórz w pełnej rozdzielczości, pobierz. Karuzele: pobierz wszystko. Przywraca też prawy klik na zdjęciach.
 // @author       Jakub Jakubiak
 // @license      MIT
 // @match        https://www.instagram.com/*
@@ -36,6 +36,16 @@
     #igm-bar{position:fixed;z-index:2147483646;display:none;gap:4px;padding:4px;background:#000c;border-radius:10px;backdrop-filter:blur(6px);box-shadow:0 2px 10px #0006}
     #igm-bar button,#igm-panel button{all:unset;cursor:pointer;color:#fff;font:600 12px/1 system-ui,sans-serif;padding:6px 9px;border-radius:7px;background:#ffffff1f;white-space:nowrap}
     #igm-bar button:hover,#igm-panel button:hover{background:#ffffff45}
+    #igm-seek{position:fixed;z-index:2147483646;display:none;align-items:center;gap:8px;padding:14px 10px 8px;box-sizing:border-box;background:linear-gradient(transparent,#000a);font:600 12px/1 system-ui,sans-serif;color:#fff;user-select:none;touch-action:none}
+    #igm-seek .t{min-width:34px;text-align:center;text-shadow:0 1px 3px #000;font-variant-numeric:tabular-nums}
+    #igm-seek .track{position:relative;flex:1;height:4px;background:#ffffff40;border-radius:3px;cursor:pointer;transition:height .1s}
+    #igm-seek:hover .track,#igm-seek.drag .track{height:7px}
+    #igm-seek .buf,#igm-seek .fill{position:absolute;left:0;top:0;bottom:0;border-radius:3px;pointer-events:none}
+    #igm-seek .buf{background:#ffffff66}
+    #igm-seek .fill{background:#fff}
+    #igm-seek .knob{position:absolute;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;background:#fff;box-shadow:0 0 4px #0008;opacity:0;pointer-events:none;transition:opacity .1s}
+    #igm-seek:hover .knob,#igm-seek.drag .knob{opacity:1}
+    #igm-seek .tip{position:absolute;bottom:14px;transform:translateX(-50%);background:#000d;padding:3px 6px;border-radius:5px;display:none;white-space:nowrap;pointer-events:none}
     #igm-toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);z-index:2147483647;background:#000d;color:#fff;font:600 13px system-ui,sans-serif;padding:9px 14px;border-radius:9px;pointer-events:none;opacity:0;transition:opacity .2s}
     #igm-toast.on{opacity:1}
     #igm-panel{position:fixed;inset:0;z-index:2147483647;background:#000b;display:flex;align-items:center;justify-content:center}
@@ -105,6 +115,107 @@
   const toastEl = document.createElement('div');
   toastEl.id = 'igm-toast';
   document.body.appendChild(toastEl);
+
+  /* ---------- pasek czasu na filmach ---------- */
+  const seek = document.createElement('div');
+  seek.id = 'igm-seek';
+  seek.innerHTML = '<span class="t cur">0:00</span><div class="track"><div class="buf"></div><div class="fill"></div><div class="knob"></div><div class="tip"></div></div><span class="t dur">0:00</span>';
+  document.body.appendChild(seek);
+  const track = seek.querySelector('.track');
+  const $ = c => seek.querySelector(c);
+  let seekVideo = null, dragging = false, seekRaf = 0;
+
+  const fmtT = t => {
+    if (!isFinite(t) || t < 0) t = 0;
+    t = Math.floor(t);
+    const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sec = String(t % 60).padStart(2, '0');
+    return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
+  };
+
+  function placeSeek() {
+    const v = seekVideo;
+    if (!v || !v.isConnected || !(v.duration > 0) || !isFinite(v.duration)) { seek.style.display = 'none'; return false; }
+    const r = v.getBoundingClientRect();
+    const top = Math.max(0, r.top), bottom = Math.min(innerHeight, r.bottom);
+    if (bottom - top < 60) { seek.style.display = 'none'; return false; }
+    seek.style.display = 'flex';
+    seek.style.left = r.left + 'px';
+    seek.style.width = r.width + 'px';
+    seek.style.top = (bottom - seek.offsetHeight) + 'px';
+    return true;
+  }
+
+  function renderSeek() {
+    seekRaf = 0;
+    const v = seekVideo;
+    if (!v || !placeSeek()) return;
+    const d = v.duration, p = Math.min(1, v.currentTime / d) * 100;
+    $('.fill').style.width = p + '%';
+    $('.knob').style.left = p + '%';
+    let b = 0;
+    for (let i = 0; i < v.buffered.length; i++) if (v.buffered.start(i) <= v.currentTime) b = Math.max(b, v.buffered.end(i));
+    $('.buf').style.width = Math.min(100, b / d * 100) + '%';
+    $('.cur').textContent = fmtT(v.currentTime);
+    $('.dur').textContent = fmtT(d);
+    seekRaf = requestAnimationFrame(renderSeek);
+  }
+
+  function showSeek(v) {
+    if (seekVideo !== v) seekVideo = v;
+    if (!seekRaf) seekRaf = requestAnimationFrame(renderSeek);
+  }
+  function hideSeek() {
+    if (dragging) return;
+    seekVideo = null;
+    seek.style.display = 'none';
+    cancelAnimationFrame(seekRaf);
+    seekRaf = 0;
+  }
+
+  const posToTime = clientX => {
+    const r = track.getBoundingClientRect();
+    return Math.min(1, Math.max(0, (clientX - r.left) / r.width)) * (seekVideo?.duration || 0);
+  };
+  function seekTo(clientX) {
+    if (!seekVideo) return;
+    seekVideo.currentTime = posToTime(clientX);
+  }
+
+  // kliknięcia w pasek nie mogą dojść do Instagrama (pauza, polubienie, przejście dalej)
+  for (const ev of ['click', 'dblclick', 'mousedown', 'mouseup', 'pointerup', 'touchstart', 'touchend']) {
+    seek.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'click' || ev === 'dblclick') e.preventDefault(); }, true);
+  }
+  track.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation();
+    dragging = true;
+    seek.classList.add('drag');
+    track.setPointerCapture(e.pointerId);
+    seekTo(e.clientX);
+  });
+  track.addEventListener('pointermove', e => {
+    const tip = $('.tip');
+    const r = track.getBoundingClientRect();
+    tip.style.display = 'block';
+    tip.style.left = Math.min(r.width, Math.max(0, e.clientX - r.left)) + 'px';
+    tip.textContent = fmtT(posToTime(e.clientX));
+    if (dragging) seekTo(e.clientX);
+  });
+  track.addEventListener('pointerleave', () => { if (!dragging) $('.tip').style.display = 'none'; });
+  const endDrag = e => {
+    if (!dragging) return;
+    dragging = false;
+    seek.classList.remove('drag');
+    $('.tip').style.display = 'none';
+    try { track.releasePointerCapture(e.pointerId); } catch { /* już zwolnione */ }
+  };
+  track.addEventListener('pointerup', endDrag);
+  track.addEventListener('pointercancel', endDrag);
+  // kółko myszy nad paskiem = ±5 s
+  seek.addEventListener('wheel', e => {
+    if (!seekVideo) return;
+    e.preventDefault(); e.stopPropagation();
+    seekVideo.currentTime = Math.max(0, Math.min(seekVideo.duration, seekVideo.currentTime + (e.deltaY < 0 ? 5 : -5)));
+  }, { passive: false });
   let toastT;
   function toast(msg) {
     toastEl.textContent = msg;
@@ -120,7 +231,7 @@
 
   function mediaAt(x, y) {
     for (const el of document.elementsFromPoint(x, y)) {
-      if (el === bar || bar.contains(el)) return 'bar';
+      if (el === bar || bar.contains(el) || el === seek || seek.contains(el)) return 'bar';
       if (el.tagName === 'IMG' || el.tagName === 'VIDEO') {
         const r = el.getBoundingClientRect();
         if (r.width >= MIN_SIZE && r.height >= MIN_SIZE) return el;
@@ -146,14 +257,15 @@
   function update() {
     raf = 0;
     const m = mediaAt(mouse.x, mouse.y);
-    if (m === 'bar') { clearTimeout(hideT); return; }
+    if (m === 'bar' || dragging) { clearTimeout(hideT); return; }
     if (m) {
       clearTimeout(hideT);
       if (m !== current) current = m;
       placeBar();
+      if (m.tagName === 'VIDEO') showSeek(m); else hideSeek();
     } else if (current) {
       clearTimeout(hideT);
-      hideT = setTimeout(() => { current = null; bar.style.display = 'none'; }, 400);
+      hideT = setTimeout(() => { current = null; bar.style.display = 'none'; hideSeek(); }, 400);
     }
   }
   const schedule = () => { if (!raf) raf = requestAnimationFrame(update); };

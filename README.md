@@ -36,6 +36,7 @@ Najedź na zdjęcie lub film – pojawi się pasek:
 - **📚 Wszystkie** – wszystkie pliki z karuzeli + „Pobierz wszystkie”
 - **📋 Link do posta** – czysty `instagram.com/reel/KOD/`
 - **💬 Na Discorda** – `instagramfix.com/…`, na Discordzie/Telegramie pokazuje film
+- **Pasek czasu na filmach** – klik lub przeciągnięcie przewija, podgląd czasu pod kursorem, kółko myszy = ±5 s
 
 Każdy skopiowany link (także przycisk „Kopiuj link” Instagrama i Ctrl+C) jest czyszczony z `igsh` / `igshid` / `utm_*` – nikt nie trafi po nim na Twoje konto. Przywraca też prawy klik na zdjęciach. Pobieranie filmów wymaga zalogowania.
 
