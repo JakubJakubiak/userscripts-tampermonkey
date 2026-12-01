@@ -1,13 +1,14 @@
 // ==UserScript==
 // @name         Video Speed – prędkość wideo ze skrótów (zamiennik Video Speed Controller)
 // @namespace    jakubjakubiak.video-speed
-// @version      1.0.1
-// @description  S/D wolniej/szybciej, R reset, G ulubiona prędkość, Z/X ±10 s, V wskaźnik. Działa też na Instagramie (pilnuje, żeby strona nie resetowała prędkości).
+// @version      1.1.0
+// @description  Domyślnie tylko Instagram – strony wybierasz w menu Tampermonkey. S/D wolniej/szybciej, R reset, G ulubiona prędkość, Z/X ±10 s, V wskaźnik. Działa też na Instagramie (pilnuje, żeby strona nie resetowała prędkości).
 // @author       Jakub Jakubiak
 // @license      MIT
 // @match        *://*/*
 // @grant        GM_getValue
 // @grant        GM_setValue
+// @grant        GM_registerMenuCommand
 // @run-at       document-start
 // @homepageURL  https://github.com/JakubJakubiak/userscripts-tampermonkey
 // @supportURL   https://github.com/JakubJakubiak/userscripts-tampermonkey/issues
@@ -33,6 +34,37 @@
     },
   };
   /* ====================================================== */
+
+  /* ---------- na jakich stronach działa ----------
+     Ustawiasz w menu Tampermonkey (ikona → ten skrypt). Zapisuje się osobno, więc aktualizacja skryptu tego nie kasuje.
+     tryb 'list' = tylko strony z listy, 'all' = wszystkie strony */
+  const DEFAULT_SITES = ['instagram.com'];
+  const host = location.hostname.replace(/^www\./, '').toLowerCase();
+  const siteMode = GM_getValue('siteMode', 'list');
+  const sites = (GM_getValue('sites', DEFAULT_SITES) || []).map(x => String(x).trim().toLowerCase().replace(/^www\./, '')).filter(Boolean);
+  const onList = sites.some(h => host === h || host.endsWith('.' + h));
+  const enabled = siteMode === 'all' || onList;
+
+  if (window.top === window) { // menu tylko w głównej ramce
+    const reload = () => location.reload();
+    if (siteMode === 'all') {
+      GM_registerMenuCommand('🌍 Tryb: WSZYSTKIE strony → przełącz na „tylko wybrane”', () => { GM_setValue('siteMode', 'list'); reload(); });
+    } else {
+      GM_registerMenuCommand(onList ? `✅ Włączony na ${host} → wyłącz tutaj` : `⛔ Wyłączony na ${host} → włącz tutaj`, () => {
+        const next = onList ? sites.filter(h => !(host === h || host.endsWith('.' + h))) : [...sites, host];
+        GM_setValue('sites', next);
+        reload();
+      });
+      GM_registerMenuCommand('🌍 Tryb: tylko wybrane → przełącz na WSZYSTKIE strony', () => { GM_setValue('siteMode', 'all'); reload(); });
+    }
+    GM_registerMenuCommand(`📋 Lista stron (${sites.length})…`, () => {
+      const v = prompt('Strony, na których działa Video Speed (oddziel przecinkami).\nDomena obejmuje też subdomeny, np. instagram.com, youtube.com', sites.join(', '));
+      if (v === null) return;
+      GM_setValue('sites', v.split(',').map(x => x.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '')).filter(Boolean));
+      reload();
+    });
+  }
+  if (!enabled) return;
 
   const KEY = 'rate:' + location.hostname;
   // Prędkości poniżej tej wartości ustawiane przez stronę to sztuczki (np. 0 = pauza podczas przewijania) – nie przejmujemy ich

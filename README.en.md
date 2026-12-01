@@ -54,6 +54,8 @@ Every copied link (including Instagram's own "Copy link" button and Ctrl+C) is s
 
 Also works on Instagram, which resets the speed for every video. Remembers the speed per site. Don't use it together with the Video Speed Controller extension.
 
+**Which sites:** by default only Instagram. Change it in the Tampermonkey menu (icon → Video Speed): enable/disable on the current site, switch to "all sites", or edit the site list. Settings survive updates.
+
 ## 🎧 Audioteka – speed up to 3.0×
 
 Adds a 0.5–3.0× slider and 2.25× · 2.5× · 2.7× · 2.8× · 3× buttons to Audioteka's "playback speed" menu (the site itself only goes up to 2×). Remembers your setting and keeps it when the chapter changes.

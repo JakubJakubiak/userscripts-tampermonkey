@@ -52,6 +52,8 @@ Każdy skopiowany link (także przycisk „Kopiuj link” Instagrama i Ctrl+C) j
 
 Działa też na Instagramie, który resetuje prędkość przy każdym filmie. Zapamiętuje prędkość osobno dla każdej strony. Nie łącz z rozszerzeniem Video Speed Controller.
 
+**Na jakich stronach działa:** domyślnie tylko Instagram. Zmienisz to w menu Tampermonkey (ikona → Video Speed): włącz/wyłącz na bieżącej stronie, tryb „wszystkie strony” albo edycja listy stron. Ustawienia nie giną przy aktualizacji.
+
 ## 🎧 Audioteka – prędkość do 3.0×
 
 Dodaje do menu „Ustaw prędkość odtwarzania” suwak 0.5–3.0× oraz przyciski 2.25× · 2.5× · 2.7× · 2.8× · 3×. Strona sama pozwala tylko do 2×. Zapamiętuje ustawienie i nie daje go zresetować przy zmianie rozdziału.
