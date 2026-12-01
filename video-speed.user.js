@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Video Speed – prędkość wideo ze skrótów (zamiennik Video Speed Controller)
 // @namespace    jakubjakubiak.video-speed
-// @version      1.0.0
+// @version      1.0.1
 // @description  S/D wolniej/szybciej, R reset, G ulubiona prędkość, Z/X ±10 s, V wskaźnik. Działa też na Instagramie (pilnuje, żeby strona nie resetowała prędkości).
 // @author       Jakub Jakubiak
 // @license      MIT
@@ -35,7 +35,10 @@
   /* ====================================================== */
 
   const KEY = 'rate:' + location.hostname;
+  // Prędkości poniżej tej wartości ustawiane przez stronę to sztuczki (np. 0 = pauza podczas przewijania) – nie przejmujemy ich
+  const ADOPT_MIN = 0.25;
   let rate = CFG.rememberPerSite ? Number(GM_getValue(KEY, 1)) || 1 : 1;
+  if (rate < ADOPT_MIN) { rate = 1; if (CFG.rememberPerSite) GM_setValue(KEY, 1); } // naprawa zapisanego 0.07× z wersji 1.0.0
   let lastRate = rate !== 1 ? rate : CFG.preferred; // do przełączania R
   let badgeOn = false;
 
@@ -67,8 +70,11 @@
     if (v.__vsOwn) { v.__vsOwn = false; return; }
     const r = v.playbackRate;
     if (Math.abs(r - rate) < 0.001) return;
-    if (Math.abs(r - 1) < 0.001 && rate !== 1) apply(v);   // reset strony – ignoruj
-    else { rate = clamp(r); if (rate !== 1) lastRate = rate; save(); applyAll(); }
+    // 0 / bardzo niska wartość = strona wstrzymuje film (przewijanie, buforowanie) – nie ruszamy,
+    // strona sama przywróci prędkość, a wtedy wrócimy do naszej
+    if (r < ADOPT_MIN) return;
+    if (Math.abs(r - 1) < 0.001 && rate !== 1) apply(v);   // reset strony – przywróć naszą
+    else if (r <= CFG.max) { rate = clamp(r); if (rate !== 1) lastRate = rate; save(); applyAll(); } // wybór z menu strony
   }, true);
 
   // nowe filmy (feed, rolki) – zdarzenia łapane w fazie capture działają dla wszystkich <video>
