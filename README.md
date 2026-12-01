@@ -56,9 +56,9 @@ Dodaje do menu „Ustaw prędkość odtwarzania” suwak 0.5–3.0× oraz przyci
 ## 🐦 X / Twitter Video Downloader
 
 - **⬇ przy poście** – pobiera film w najlepszej jakości (MP4), także z cytowanego posta
-- **🔗 przy poście** – kopiuje link  – na Discordzie pokazuje film
+- **🔗 przy poście** – kopiuje link `fixupx.com/…` – na Discordzie pokazuje film
 - Wbudowane w X **„Kopiuj link”** też daje link fixupx, a **„Pobierz film”** pobiera zamiast okna subskrypcji
-- Otwarcie bezpośredniego linku  od razu pobiera plik
+- Otwarcie bezpośredniego linku `video.twimg.com/….mp4` od razu pobiera plik
 
 ---
 
