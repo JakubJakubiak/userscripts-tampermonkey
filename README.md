@@ -1,5 +1,7 @@
 # Userscripts
 
+🇵🇱 **Polski** · 🇬🇧 [English](README.en.md)
+
 Skrypty do **Tampermonkey** / **Violentmonkey**. Kliknij „Zainstaluj” przy skrypcie – menedżer sam zaproponuje instalację. Aktualizacje instalują się automatycznie.
 
 > **Chrome:** `chrome://extensions` → Tampermonkey → Szczegóły → włącz **„Zezwalaj na skrypty użytkownika”**.
