@@ -10,6 +10,7 @@ Skrypty do **Tampermonkey** / **Violentmonkey**. Kliknij „Zainstaluj” przy s
 | Instagram – pobieranie i czyste linki | instagram.com | [➡️ Zainstaluj](https://raw.githubusercontent.com/JakubJakubiak/userscripts-tampermonkey/main/instagram-media.user.js) |
 | Video Speed – prędkość wideo ze skrótów | wszystkie strony | [➡️ Zainstaluj](https://raw.githubusercontent.com/JakubJakubiak/userscripts-tampermonkey/main/video-speed.user.js) |
 | Audioteka – prędkość do 3.0× | audioteka.com | [➡️ Zainstaluj](https://raw.githubusercontent.com/JakubJakubiak/userscripts-tampermonkey/main/audioteka-speed.user.js) |
+| X / Twitter Video Downloader | x.com | [➡️ Zainstaluj](https://raw.githubusercontent.com/JakubJakubiak/userscripts-tampermonkey/main/x-video-downloader.user.js) |
 
 ---
 
@@ -51,6 +52,13 @@ Działa też na Instagramie, który resetuje prędkość przy każdym filmie. Za
 ## 🎧 Audioteka – prędkość do 3.0×
 
 Dodaje do menu „Ustaw prędkość odtwarzania” suwak 0.5–3.0× oraz przyciski 2.25× · 2.5× · 2.7× · 2.8× · 3×. Strona sama pozwala tylko do 2×. Zapamiętuje ustawienie i nie daje go zresetować przy zmianie rozdziału.
+
+## 🐦 X / Twitter Video Downloader
+
+- **⬇ przy poście** – pobiera film w najlepszej jakości (MP4), także z cytowanego posta
+- **🔗 przy poście** – kopiuje link  – na Discordzie pokazuje film
+- Wbudowane w X **„Kopiuj link”** też daje link fixupx, a **„Pobierz film”** pobiera zamiast okna subskrypcji
+- Otwarcie bezpośredniego linku  od razu pobiera plik
 
 ---
 
