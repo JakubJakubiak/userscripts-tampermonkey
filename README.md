@@ -1,0 +1,63 @@
+# Userscripts
+
+Skrypty do **Tampermonkey** / **Violentmonkey**. Kliknij „Zainstaluj” przy skrypcie – menedżer sam zaproponuje instalację. Aktualizacje instalują się automatycznie.
+
+> **Chrome:** `chrome://extensions` → Tampermonkey → Szczegóły → włącz **„Zezwalaj na skrypty użytkownika”**.
+
+| Skrypt | Strona | Instalacja |
+|---|---|---|
+| Twitch Chat – obrazki, X, Instagram, YouTube | twitch.tv | [➡️ Zainstaluj](https://raw.githubusercontent.com/JakubJakubiak/userscripts-tampermonkey/main/twitch-chat-embeds.user.js) |
+| Instagram – pobieranie i czyste linki | instagram.com | [➡️ Zainstaluj](https://raw.githubusercontent.com/JakubJakubiak/userscripts-tampermonkey/main/instagram-media.user.js) |
+| Video Speed – prędkość wideo ze skrótów | wszystkie strony | [➡️ Zainstaluj](https://raw.githubusercontent.com/JakubJakubiak/userscripts-tampermonkey/main/video-speed.user.js) |
+| Audioteka – prędkość do 3.0× | audioteka.com | [➡️ Zainstaluj](https://raw.githubusercontent.com/JakubJakubiak/userscripts-tampermonkey/main/audioteka-speed.user.js) |
+
+---
+
+## 💬 Twitch Chat – obrazki, posty z X, Instagram, YouTube
+
+Działa tylko w czacie (live, VOD, 7TV) – nie zmienia reszty strony.
+
+- **X / Twitter** – karta z treścią, zdjęciami, wideo, cytatem i statystykami; linki zamieniane na `fixupx.com`
+- **Instagram** – podgląd filmu/zdjęcia (przez instagramfix.com), link zamieniany na czysty `instagram.com` bez `igsh`
+- **YouTube** – miniaturka, tytuł, kanał; klik odtwarza w czacie (`youtu.be`, Shorts, `/live/`, czas `t=`)
+- **Obrazki i wideo** – `.png .jpg .gif .webp .mp4 .webm`, klik = powiększenie
+- **Podgląd linków** – tytuł, opis i miniaturka dowolnej strony
+
+Przy pierwszym podglądzie Tampermonkey zapyta o dostęp do domeny – wybierz **„Zawsze zezwalaj wszystkim domenom”** albo w ustawieniach skryptu dodaj `*` do białej listy XHR. Zapytania idą **bez Twoich ciasteczek**.
+
+## 📷 Instagram – pobieranie i czyste linki
+
+Najedź na zdjęcie lub film – pojawi się pasek:
+
+- **🔗 Kopiuj** / **↗ Otwórz** / **⬇ Pobierz** – plik w pełnej rozdzielczości (filmy też)
+- **📚 Wszystkie** – wszystkie pliki z karuzeli + „Pobierz wszystkie”
+- **📋 Link do posta** – czysty `instagram.com/reel/KOD/`
+- **💬 Na Discorda** – `instagramfix.com/…`, na Discordzie/Telegramie pokazuje film
+
+Każdy skopiowany link (także przycisk „Kopiuj link” Instagrama i Ctrl+C) jest czyszczony z `igsh` / `igshid` / `utm_*` – nikt nie trafi po nim na Twoje konto. Przywraca też prawy klik na zdjęciach. Pobieranie filmów wymaga zalogowania.
+
+## ⏩ Video Speed – zamiennik Video Speed Controller
+
+| Klawisz | Działanie |
+|---|---|
+| **S** / **D** | wolniej / szybciej o 0.1 (z **Shift** o 0.5) |
+| **R** | 1.0× ↔ ostatnia prędkość |
+| **G** | ulubiona prędkość (1.8×) |
+| **Z** / **X** | −10 s / +10 s |
+| **V** | wskaźnik stały / chwilowy |
+
+Działa też na Instagramie, który resetuje prędkość przy każdym filmie. Zapamiętuje prędkość osobno dla każdej strony. Nie łącz z rozszerzeniem Video Speed Controller.
+
+## 🎧 Audioteka – prędkość do 3.0×
+
+Dodaje do menu „Ustaw prędkość odtwarzania” suwak 0.5–3.0× oraz przyciski 2.25× · 2.5× · 2.7× · 2.8× · 3×. Strona sama pozwala tylko do 2×. Zapamiętuje ustawienie i nie daje go zresetować przy zmianie rozdziału.
+
+---
+
+## Ustawienia
+
+Każdy skrypt ma na górze obiekt `CFG` (lub stałe) – tam zmienisz skróty, limity, domeny itd.
+
+## Licencja
+
+MIT
