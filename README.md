@@ -39,7 +39,7 @@ Najedź na zdjęcie lub film – pojawi się pasek:
   - **Pobierz** – zdjęcie/film (karuzela → okno z wyborem)
   - **Link** – czysty `instagram.com/reel/KOD/`
   - **DC** – link `instagramfix.com/…`, na Discordzie/Telegramie pokazuje film. Własną ikonę (plik, adres albo wklejony kod SVG) ustawisz w menu Tampermonkey → „Ikona DC”
-- **Pasek czasu na filmach** – ⏪ 10 s · ⏯ · ⏩ 10 s, klik lub przeciągnięcie przewija, podgląd czasu pod kursorem, kółko myszy = ±5 s, strzałki ←/→ = ±5 s (Shift = 30 s), 🔊 wycisz / suwak głośności (kółko myszy = ±5%); pasek sam staje nad przyciskami Instagrama (np. dźwięk), żeby ich nie zasłaniać
+- **Pasek czasu na filmach** – ⏪ 10 s · ⏯ · ⏩ 10 s, klik lub przeciągnięcie przewija, podgląd czasu pod kursorem, kółko myszy = ±5 s, strzałki ←/→ = ±5 s (Shift = 30 s); pasek nie zasłania przycisku dźwięku Instagrama
 - **Zapamiętany dźwięk** – raz włączysz dźwięk, a kolejne filmy grają z dźwiękiem i Twoją głośnością (także po odświeżeniu); reset w menu Tampermonkey
 
 Każdy skopiowany link (także przycisk „Kopiuj link” Instagrama i Ctrl+C) jest czyszczony z `igsh` / `igshid` / `utm_*` – nikt nie trafi po nim na Twoje konto. Przywraca też prawy klik na zdjęciach. Pobieranie filmów wymaga zalogowania.
