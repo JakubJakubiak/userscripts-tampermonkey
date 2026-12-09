@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Instagram – kopiuj link / pobierz zdjęcia i wideo
 // @namespace    jakubjakubiak.instagram-media
-// @version      1.9.1
+// @version      1.9.2
 // @description  Pasek czasu z przewijaniem na filmach. Czyści linki z igsh (śladu Twojego konta). Pasek na zdjęciach i filmach Instagrama: kopiuj link, otwórz w pełnej rozdzielczości, pobierz. Karuzele: pobierz wszystko. Przywraca też prawy klik na zdjęciach.
 // @author       Jakub Jakubiak
 // @license      MIT
@@ -500,10 +500,16 @@
     inp.onchange = async () => { const f = inp.files && inp.files[0]; if (f) saveIcon(await toDataUrl(f)); };
     inp.click();
   });
-  GM_registerMenuCommand('🔗 Ikona DC: wklej adres obrazka…', () => {
-    const u = prompt('Adres obrazka (PNG/SVG) na ikonę DC:');
+  GM_registerMenuCommand('📋 Ikona DC: wklej kod SVG albo adres obrazka…', () => {
+    const u = (prompt('Wklej kod <svg>…</svg> albo adres obrazka (PNG/SVG):') || '').trim();
     if (!u) return;
     if (u.startsWith('data:image/')) return saveIcon(u);
+    if (/^<\?xml|^<svg[\s>]/i.test(u)) {
+      if (!/<\/svg>\s*$/i.test(u)) return toast('To nie wygląda na pełny kod SVG');
+      // bez skryptów i zdarzeń – zostaje sam rysunek
+      const clean = u.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*')/gi, '');
+      return saveIcon('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(clean));
+    }
     GM_xmlhttpRequest({
       method: 'GET', url: u, responseType: 'blob', anonymous: true,
       onload: async r => (r.status >= 200 && r.status < 300 && r.response) ? saveIcon(await toDataUrl(r.response)) : toast('Nie udało się pobrać obrazka (' + r.status + ')'),

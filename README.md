@@ -38,7 +38,7 @@ Najedź na zdjęcie lub film – pojawi się pasek:
 - **Ikony nad sercem** (rolki) / obok samolocika (feed), w stylu Instagrama:
   - **Pobierz** – zdjęcie/film (karuzela → okno z wyborem)
   - **Link** – czysty `instagram.com/reel/KOD/`
-  - **DC** – link `instagramfix.com/…`, na Discordzie/Telegramie pokazuje film. Własną ikonę ustawisz w menu Tampermonkey → „Ikona DC”
+  - **DC** – link `instagramfix.com/…`, na Discordzie/Telegramie pokazuje film. Własną ikonę (plik, adres albo wklejony kod SVG) ustawisz w menu Tampermonkey → „Ikona DC”
 - **Pasek czasu na filmach** – klik lub przeciągnięcie przewija, podgląd czasu pod kursorem, kółko myszy = ±5 s
 
 Każdy skopiowany link (także przycisk „Kopiuj link” Instagrama i Ctrl+C) jest czyszczony z `igsh` / `igshid` / `utm_*` – nikt nie trafi po nim na Twoje konto. Przywraca też prawy klik na zdjęciach. Pobieranie filmów wymaga zalogowania.
