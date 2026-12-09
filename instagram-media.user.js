@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Instagram – kopiuj link / pobierz zdjęcia i wideo
 // @namespace    jakubjakubiak.instagram-media
-// @version      1.9.2
+// @version      1.10.0
 // @description  Pasek czasu z przewijaniem na filmach. Czyści linki z igsh (śladu Twojego konta). Pasek na zdjęciach i filmach Instagrama: kopiuj link, otwórz w pełnej rozdzielczości, pobierz. Karuzele: pobierz wszystko. Przywraca też prawy klik na zdjęciach.
 // @author       Jakub Jakubiak
 // @license      MIT
@@ -41,6 +41,9 @@
     #igm-bar button,#igm-panel button{all:unset;cursor:pointer;color:#fff;font:600 12px/1 system-ui,sans-serif;padding:6px 9px;border-radius:7px;background:#ffffff1f;white-space:nowrap}
     #igm-bar button:hover,#igm-panel button:hover{background:#ffffff45}
     #igm-seek{position:fixed;z-index:2147483646;display:none;align-items:center;gap:8px;padding:14px 10px 8px;box-sizing:border-box;background:linear-gradient(transparent,#000a);font:600 12px/1 system-ui,sans-serif;color:#fff;user-select:none;touch-action:none}
+    #igm-seek .sb{all:unset;display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;cursor:pointer;color:#fff;filter:drop-shadow(0 1px 2px #000a);transition:background .15s,transform .1s}
+    #igm-seek .sb:hover{background:#ffffff2e}
+    #igm-seek .sb:active{transform:scale(.88)}
     #igm-seek .t{min-width:34px;text-align:center;text-shadow:0 1px 3px #000;font-variant-numeric:tabular-nums}
     #igm-seek .track{position:relative;flex:1;height:4px;background:#ffffff40;border-radius:3px;cursor:pointer;transition:height .1s}
     #igm-seek:hover .track,#igm-seek.drag .track{height:7px}
@@ -123,7 +126,15 @@
   /* ---------- pasek czasu na filmach ---------- */
   const seek = document.createElement('div');
   seek.id = 'igm-seek';
-  seek.innerHTML = '<span class="t cur">0:00</span><div class="track"><div class="buf"></div><div class="fill"></div><div class="knob"></div><div class="tip"></div></div><span class="t dur">0:00</span>';
+  const SKIP = 10; // sekundy dla przycisków ⏪ / ⏩
+  const ICO = {
+    back: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3.5 3.5V8H8"/><text x="12.3" y="15.6" text-anchor="middle" font-size="7.5" font-weight="800" font-family="system-ui,sans-serif" fill="currentColor" stroke="none">${SKIP}</text></svg>`,
+    fwd: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20.5 3.5V8H16"/><text x="11.7" y="15.6" text-anchor="middle" font-size="7.5" font-weight="800" font-family="system-ui,sans-serif" fill="currentColor" stroke="none">${SKIP}</text></svg>`,
+    play: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg>',
+  };
+  seek.innerHTML = `<button class="sb back" title="Cofnij ${SKIP} s (←)">${ICO.back}</button><button class="sb pp" title="Pauza / odtwarzaj">${ICO.pause}</button><button class="sb fwd" title="Do przodu ${SKIP} s (→)">${ICO.fwd}</button>` +
+    '<span class="t cur">0:00</span><div class="track"><div class="buf"></div><div class="fill"></div><div class="knob"></div><div class="tip"></div></div><span class="t dur">0:00</span>';
   document.body.appendChild(seek);
   const track = seek.querySelector('.track');
   const $ = c => seek.querySelector(c);
@@ -160,6 +171,8 @@
     for (let i = 0; i < v.buffered.length; i++) if (v.buffered.start(i) <= v.currentTime) b = Math.max(b, v.buffered.end(i));
     $('.buf').style.width = Math.min(100, b / d * 100) + '%';
     $('.cur').textContent = fmtT(v.currentTime);
+    const pp = $('.pp'), want = v.paused ? 'play' : 'pause';
+    if (pp.dataset.s !== want) { pp.dataset.s = want; pp.innerHTML = ICO[want]; }
     $('.dur').textContent = fmtT(d);
     seekRaf = requestAnimationFrame(renderSeek);
   }
@@ -186,9 +199,32 @@
   }
 
   // kliknięcia w pasek nie mogą dojść do Instagrama (pauza, polubienie, przejście dalej)
-  for (const ev of ['click', 'dblclick', 'mousedown', 'mouseup', 'pointerup', 'touchstart', 'touchend']) {
-    seek.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'click' || ev === 'dblclick') e.preventDefault(); }, true);
+  // (faza bąbelkowa – najpierw obsługują je nasze przyciski, potem zatrzymujemy)
+  for (const ev of ['click', 'dblclick', 'pointerdown', 'mousedown', 'mouseup', 'pointerup', 'touchstart', 'touchend']) {
+    seek.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'click' || ev === 'dblclick') e.preventDefault(); });
   }
+  function skip(sec) {
+    const v = seekVideo;
+    if (!v || !(v.duration > 0)) return;
+    v.currentTime = Math.max(0, Math.min(v.duration - 0.05, v.currentTime + sec));
+    toast((sec > 0 ? '⏩ +' : '⏪ −') + Math.abs(sec) + ' s');
+  }
+  seek.querySelector('.back').addEventListener('click', () => skip(-SKIP));
+  seek.querySelector('.fwd').addEventListener('click', () => skip(SKIP));
+  seek.querySelector('.pp').addEventListener('click', () => {
+    const v = seekVideo;
+    if (!v) return;
+    if (v.paused) v.play().catch(() => {}); else v.pause();
+  });
+  // strzałki ← / → gdy kursor jest nad filmem (Shift = 30 s)
+  window.addEventListener('keydown', e => {
+    if (!seekVideo || seek.style.display === 'none' || e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    skip((e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 30 : SKIP / 2));
+  }, true);
   track.addEventListener('pointerdown', e => {
     e.preventDefault(); e.stopPropagation();
     dragging = true;
@@ -451,13 +487,7 @@
   const LIKE_RE = /^(like|unlike|lubię to!?|nie lubię( tego)?|anuluj polubienie|cofnij polubienie|polub)$/i;
   const SHARE_RE = /^(share|share post|udostępnij|udostępnij post|wyślij)$/i;
   // własna ikona: dymek czatu z napisem DC (obrys 2px, 24×24 jak ikony Instagrama)
-  const DC_SVG = '<svg version="1.1" id="Logo-Discord--Streamline-Carbon" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0" y="0" viewBox="0 0 16 16" xml:space="preserve" enable-background="new 0 0 32 32" height="16" width="16">
-  <desc>
-    Logo Discord Streamline Icon: https://streamlinehq.com
-  </desc>
-  <path d="M12.85 3.55C11.95 3.15 11 2.85 10 2.65l-0.05 0c-0.1 0.2 -0.25 0.5 -0.35 0.75 -1.1 -0.15 -2.15 -0.15 -3.2 0 -0.1 -0.25 -0.25 -0.5 -0.35 -0.75l-0.05 0c-1 0.15 -1.95 0.45 -2.85 0.9C1.35 6.25 0.85 8.9 1.1 11.5l0 0.05c1.2 0.9 2.35 1.4 3.5 1.75l0.05 0c0.25 -0.35 0.5 -0.75 0.7 -1.15l0 -0.05c-0.4 -0.15 -0.75 -0.3 -1.1 -0.5 -0.05 0 -0.05 -0.05 0 -0.05 0.05 -0.05 0.15 -0.1 0.2 -0.15l0.05 0c2.3 1.05 4.75 1.05 7.05 0l0.05 0c0.05 0.05 0.15 0.1 0.2 0.15 0.05 0 0 0.05 0 0.05 -0.35 0.2 -0.7 0.4 -1.1 0.5 0 0 -0.05 0.05 0 0.05 0.2 0.4 0.45 0.8 0.7 1.15l0.05 0c1.15 -0.35 2.3 -0.9 3.5 -1.75l0 -0.05c0.3 -3 -0.5 -5.6 -2.1 -7.95zM5.7 9.95c-0.7 0 -1.25 -0.65 -1.25 -1.4s0.55 -1.4 1.25 -1.4 1.25 0.65 1.25 1.4c0 0.75 -0.55 1.4 -1.25 1.4zm4.65 0c-0.7 0 -1.25 -0.65 -1.25 -1.4s0.55 -1.4 1.25 -1.4 1.25 0.65 1.25 1.4c0 0.75 -0.55 1.4 -1.25 1.4z" fill="#000000" stroke-width="0.5"></path>
-  <path id="_x3C_Transparent_Rectangle_x3E__363_" d="M0 0h16v16H0Z" fill="none" stroke-width="0.5"></path>
-</svg>';
+  const DC_SVG = '<svg aria-label="Kopiuj link na Discorda" fill="none" height="24" width="24" viewBox="0 0 24 24" role="img"><path d="M4.5 3.5h15a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8.2L6.5 21v-3.5h-2a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><text x="12" y="13.9" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="7.6" font-weight="800" fill="currentColor" letter-spacing="-.2">DC</text></svg>';
   const OK_SVG = '<svg fill="none" height="24" width="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
   GM_addStyle(`
