@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Instagram – kopiuj link / pobierz zdjęcia i wideo
 // @namespace    jakubjakubiak.instagram-media
-// @version      1.11.1
+// @version      1.12.0
 // @description  Pasek czasu z przewijaniem na filmach. Czyści linki z igsh (śladu Twojego konta). Pasek na zdjęciach i filmach Instagrama: kopiuj link, otwórz w pełnej rozdzielczości, pobierz. Karuzele: pobierz wszystko. Przywraca też prawy klik na zdjęciach.
 // @author       Jakub Jakubiak
 // @license      MIT
@@ -126,6 +126,45 @@
   const toastEl = document.createElement('div');
   toastEl.id = 'igm-toast';
   document.body.appendChild(toastEl);
+
+  /* ---------- zapamiętany dźwięk ----------
+     Instagram i przeglądarka startują filmy wyciszone. Gdy raz włączysz dźwięk (naszym 🔊 albo przyciskiem
+     Instagrama), skrypt zapamięta to razem z głośnością i ustawi tak każdy kolejny film – także po odświeżeniu. */
+  const SOUND_KEY = 'igSound';
+  let soundPref = GM_getValue(SOUND_KEY, null); // { muted, volume } albo null = zachowanie Instagrama
+  let lastUserInput = 0;
+  const markUser = () => { lastUserInput = performance.now(); };
+  for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, markUser, true);
+
+  function applySound(v) {
+    if (!soundPref || !v) return;
+    // przeglądarka pozwala włączyć dźwięk dopiero po pierwszym kliknięciu na stronie
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive && !soundPref.muted) return;
+    v.__igmSoundUntil = performance.now() + 80;
+    if (Math.abs(v.volume - soundPref.volume) > 0.001) v.volume = soundPref.volume;
+    if (v.muted !== soundPref.muted) v.muted = soundPref.muted;
+  }
+  for (const ev of ['play', 'playing', 'loadeddata']) {
+    document.addEventListener(ev, e => { if (e.target && e.target.tagName === 'VIDEO') applySound(e.target); }, true);
+  }
+  document.addEventListener('volumechange', e => {
+    const v = e.target;
+    if (!v || v.tagName !== 'VIDEO') return;
+    if (performance.now() < (v.__igmSoundUntil || 0)) return;      // nasza własna zmiana
+    if (performance.now() - lastUserInput < 1000) {                 // zmiana przez Ciebie → zapamiętaj
+      soundPref = { muted: v.muted, volume: v.volume };
+      GM_setValue(SOUND_KEY, soundPref);
+    } else {
+      applySound(v);                                                // Instagram sam wyciszył nowy film → przywróć
+    }
+  }, true);
+  // pierwsze kliknięcie na stronie odblokowuje dźwięk – ustaw go od razu na grającym filmie
+  document.addEventListener('pointerdown', () => {
+    if (soundPref && !soundPref.muted) document.querySelectorAll('video').forEach(v => { if (!v.paused) applySound(v); });
+  }, { capture: true, once: true });
+  GM_registerMenuCommand('🔇 Dźwięk: zapomnij ustawienie (wróć do wyciszania jak na Instagramie)', () => {
+    GM_setValue(SOUND_KEY, null); soundPref = null; toast('Zapomniano ustawienie dźwięku');
+  });
 
   /* ---------- pasek czasu na filmach ---------- */
   const seek = document.createElement('div');
@@ -263,6 +302,7 @@
     const v = seekVideo;
     if (!v) return;
     e.preventDefault(); e.stopPropagation();
+    markUser();
     v.volume = Math.max(0, Math.min(1, Math.round((v.volume + (e.deltaY < 0 ? 0.05 : -0.05)) * 100) / 100));
     v.muted = v.volume === 0;
     toast('🔊 ' + Math.round(v.volume * 100) + '%');
