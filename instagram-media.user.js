@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Instagram – kopiuj link / pobierz zdjęcia i wideo
 // @namespace    jakubjakubiak.instagram-media
-// @version      1.10.0
+// @version      1.11.0
 // @description  Pasek czasu z przewijaniem na filmach. Czyści linki z igsh (śladu Twojego konta). Pasek na zdjęciach i filmach Instagrama: kopiuj link, otwórz w pełnej rozdzielczości, pobierz. Karuzele: pobierz wszystko. Przywraca też prawy klik na zdjęciach.
 // @author       Jakub Jakubiak
 // @license      MIT
@@ -40,7 +40,11 @@
     #igm-bar{position:fixed;z-index:2147483646;display:none;gap:4px;padding:4px;background:#000c;border-radius:10px;backdrop-filter:blur(6px);box-shadow:0 2px 10px #0006}
     #igm-bar button,#igm-panel button{all:unset;cursor:pointer;color:#fff;font:600 12px/1 system-ui,sans-serif;padding:6px 9px;border-radius:7px;background:#ffffff1f;white-space:nowrap}
     #igm-bar button:hover,#igm-panel button:hover{background:#ffffff45}
-    #igm-seek{position:fixed;z-index:2147483646;display:none;align-items:center;gap:8px;padding:14px 10px 8px;box-sizing:border-box;background:linear-gradient(transparent,#000a);font:600 12px/1 system-ui,sans-serif;color:#fff;user-select:none;touch-action:none}
+    #igm-seek{position:fixed;z-index:2147483646;display:none;align-items:center;gap:8px;padding:14px 56px 8px 10px;box-sizing:border-box;pointer-events:none;background:linear-gradient(transparent,#000a);font:600 12px/1 system-ui,sans-serif;color:#fff;user-select:none;touch-action:none}
+    #igm-seek>*{pointer-events:auto}
+    #igm-seek .volw{display:flex;align-items:center;gap:2px}
+    #igm-seek .volr{width:0;opacity:0;margin:0;accent-color:#fff;cursor:pointer;transition:width .15s,opacity .15s}
+    #igm-seek .volw:hover .volr,#igm-seek .volr:focus{width:64px;opacity:1}
     #igm-seek .sb{all:unset;display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;cursor:pointer;color:#fff;filter:drop-shadow(0 1px 2px #000a);transition:background .15s,transform .1s}
     #igm-seek .sb:hover{background:#ffffff2e}
     #igm-seek .sb:active{transform:scale(.88)}
@@ -131,10 +135,14 @@
     back: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3.5 3.5V8H8"/><text x="12.3" y="15.6" text-anchor="middle" font-size="7.5" font-weight="800" font-family="system-ui,sans-serif" fill="currentColor" stroke="none">${SKIP}</text></svg>`,
     fwd: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20.5 3.5V8H16"/><text x="11.7" y="15.6" text-anchor="middle" font-size="7.5" font-weight="800" font-family="system-ui,sans-serif" fill="currentColor" stroke="none">${SKIP}</text></svg>`,
     play: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg>',
+    vol: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18.2 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
+    volLow: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6"/></svg>',
+    mute: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>',
     pause: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg>',
   };
   seek.innerHTML = `<button class="sb back" title="Cofnij ${SKIP} s (←)">${ICO.back}</button><button class="sb pp" title="Pauza / odtwarzaj">${ICO.pause}</button><button class="sb fwd" title="Do przodu ${SKIP} s (→)">${ICO.fwd}</button>` +
-    '<span class="t cur">0:00</span><div class="track"><div class="buf"></div><div class="fill"></div><div class="knob"></div><div class="tip"></div></div><span class="t dur">0:00</span>';
+    '<span class="t cur">0:00</span><div class="track"><div class="buf"></div><div class="fill"></div><div class="knob"></div><div class="tip"></div></div><span class="t dur">0:00</span>' +
+    '<div class="volw"><input class="volr" type="range" min="0" max="1" step="0.05" title="Głośność"><button class="sb vol" title="Wycisz / włącz dźwięk (kółko myszy = głośność)"></button></div>';
   document.body.appendChild(seek);
   const track = seek.querySelector('.track');
   const $ = c => seek.querySelector(c);
@@ -173,6 +181,9 @@
     $('.cur').textContent = fmtT(v.currentTime);
     const pp = $('.pp'), want = v.paused ? 'play' : 'pause';
     if (pp.dataset.s !== want) { pp.dataset.s = want; pp.innerHTML = ICO[want]; }
+    const vs = v.muted || v.volume === 0 ? 'mute' : v.volume < 0.5 ? 'volLow' : 'vol';
+    if (volBtn.dataset.s !== vs) { volBtn.dataset.s = vs; volBtn.innerHTML = ICO[vs]; }
+    if (document.activeElement !== volR) volR.value = v.muted ? 0 : v.volume;
     $('.dur').textContent = fmtT(d);
     seekRaf = requestAnimationFrame(renderSeek);
   }
@@ -211,6 +222,27 @@
   }
   seek.querySelector('.back').addEventListener('click', () => skip(-SKIP));
   seek.querySelector('.fwd').addEventListener('click', () => skip(SKIP));
+  const volBtn = seek.querySelector('.vol'), volR = seek.querySelector('.volr');
+  volBtn.addEventListener('click', () => {
+    const v = seekVideo;
+    if (!v) return;
+    if (v.muted || v.volume === 0) { v.muted = false; if (v.volume === 0) v.volume = 0.5; }
+    else v.muted = true;
+  });
+  volR.addEventListener('input', () => {
+    const v = seekVideo;
+    if (!v) return;
+    v.volume = Number(volR.value);
+    v.muted = v.volume === 0;
+  });
+  seek.querySelector('.volw').addEventListener('wheel', e => {
+    const v = seekVideo;
+    if (!v) return;
+    e.preventDefault(); e.stopPropagation();
+    v.volume = Math.max(0, Math.min(1, Math.round((v.volume + (e.deltaY < 0 ? 0.05 : -0.05)) * 100) / 100));
+    v.muted = v.volume === 0;
+    toast('🔊 ' + Math.round(v.volume * 100) + '%');
+  }, { passive: false });
   seek.querySelector('.pp').addEventListener('click', () => {
     const v = seekVideo;
     if (!v) return;
@@ -252,7 +284,7 @@
   track.addEventListener('pointercancel', endDrag);
   // kółko myszy nad paskiem = ±5 s
   seek.addEventListener('wheel', e => {
-    if (!seekVideo) return;
+    if (!seekVideo || e.target.closest('.volw')) return;
     e.preventDefault(); e.stopPropagation();
     seekVideo.currentTime = Math.max(0, Math.min(seekVideo.duration, seekVideo.currentTime + (e.deltaY < 0 ? 5 : -5)));
   }, { passive: false });
