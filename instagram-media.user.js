@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Instagram – kopiuj link / pobierz zdjęcia i wideo
 // @namespace    jakubjakubiak.instagram-media
-// @version      1.9.0
+// @version      1.9.1
 // @description  Pasek czasu z przewijaniem na filmach. Czyści linki z igsh (śladu Twojego konta). Pasek na zdjęciach i filmach Instagrama: kopiuj link, otwórz w pełnej rozdzielczości, pobierz. Karuzele: pobierz wszystko. Przywraca też prawy klik na zdjęciach.
 // @author       Jakub Jakubiak
 // @license      MIT
@@ -450,8 +450,8 @@
   /* ---------- ikona „Discord” nad sercem (styl Instagrama) ---------- */
   const LIKE_RE = /^(like|unlike|lubię to!?|nie lubię( tego)?|anuluj polubienie|cofnij polubienie|polub)$/i;
   const SHARE_RE = /^(share|share post|udostępnij|udostępnij post|wyślij)$/i;
-  // ogólna ikona „link + dymek” (rysowana jak ikony Instagrama: obrys 2px, 24×24)
-  const DC_SVG = '<svg aria-label="Kopiuj link na Discorda" fill="none" height="24" width="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img"><path d="M20.6 12.2a8.6 8.6 0 0 1-12.4 7.7L3 21l1.2-4.7A8.6 8.6 0 1 1 20.6 12.2z"/><path d="M10.4 13.6l3.2-3.2"/><path d="M9.6 11.2l-1 1a1.9 1.9 0 0 0 2.7 2.7l1-1"/><path d="M14.4 12.8l1-1a1.9 1.9 0 0 0-2.7-2.7l-1 1"/></svg>';
+  // własna ikona: dymek czatu z napisem DC (obrys 2px, 24×24 jak ikony Instagrama)
+  const DC_SVG = '<svg aria-label="Kopiuj link na Discorda" fill="none" height="24" width="24" viewBox="0 0 24 24" role="img"><path d="M4.5 3.5h15a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8.2L6.5 21v-3.5h-2a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><text x="12" y="13.9" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="7.6" font-weight="800" fill="currentColor" letter-spacing="-.2">DC</text></svg>';
   const OK_SVG = '<svg fill="none" height="24" width="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
   GM_addStyle(`
