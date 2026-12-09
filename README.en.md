@@ -41,7 +41,7 @@ Hover over a photo or video to show a toolbar:
   - **Pobierz** (download) – photo/video (carousel → picker)
   - **Link** – clean `instagram.com/reel/CODE/`
   - **DC** – `instagramfix.com/…` link that shows the video on Discord/Telegram. Set your own icon (file, URL or pasted SVG code) in the Tampermonkey menu → "Ikona DC"
-- **Seek bar on videos** – ⏪ 10 s · ⏯ · ⏩ 10 s, click or drag to scrub, time preview under the cursor, mouse wheel = ±5 s, ←/→ arrows = ±5 s (Shift = 30 s), 🔊 mute / volume slider (mouse wheel = ±5%); the corner with Instagram's own sound button stays free
+- **Seek bar on videos** – ⏪ 10 s · ⏯ · ⏩ 10 s, click or drag to scrub, time preview under the cursor, mouse wheel = ±5 s, ←/→ arrows = ±5 s (Shift = 30 s), 🔊 mute / volume slider (mouse wheel = ±5%); the bar moves above Instagram's own buttons (e.g. sound) so they stay clickable
 
 Every copied link (including Instagram's own "Copy link" button and Ctrl+C) is stripped of `igsh` / `igshid` / `utm_*`, so nobody can trace it back to your account. Right-click on photos works again. Downloading videos requires being logged in.
 

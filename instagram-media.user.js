@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Instagram – kopiuj link / pobierz zdjęcia i wideo
 // @namespace    jakubjakubiak.instagram-media
-// @version      1.11.0
+// @version      1.11.1
 // @description  Pasek czasu z przewijaniem na filmach. Czyści linki z igsh (śladu Twojego konta). Pasek na zdjęciach i filmach Instagrama: kopiuj link, otwórz w pełnej rozdzielczości, pobierz. Karuzele: pobierz wszystko. Przywraca też prawy klik na zdjęciach.
 // @author       Jakub Jakubiak
 // @license      MIT
@@ -40,7 +40,7 @@
     #igm-bar{position:fixed;z-index:2147483646;display:none;gap:4px;padding:4px;background:#000c;border-radius:10px;backdrop-filter:blur(6px);box-shadow:0 2px 10px #0006}
     #igm-bar button,#igm-panel button{all:unset;cursor:pointer;color:#fff;font:600 12px/1 system-ui,sans-serif;padding:6px 9px;border-radius:7px;background:#ffffff1f;white-space:nowrap}
     #igm-bar button:hover,#igm-panel button:hover{background:#ffffff45}
-    #igm-seek{position:fixed;z-index:2147483646;display:none;align-items:center;gap:8px;padding:14px 56px 8px 10px;box-sizing:border-box;pointer-events:none;background:linear-gradient(transparent,#000a);font:600 12px/1 system-ui,sans-serif;color:#fff;user-select:none;touch-action:none}
+    #igm-seek{position:fixed;z-index:2147483646;display:none;align-items:center;gap:8px;padding:14px 10px 8px;box-sizing:border-box;pointer-events:none;background:linear-gradient(transparent,#000a);font:600 12px/1 system-ui,sans-serif;color:#fff;user-select:none;touch-action:none}
     #igm-seek>*{pointer-events:auto}
     #igm-seek .volw{display:flex;align-items:center;gap:2px}
     #igm-seek .volr{width:0;opacity:0;margin:0;accent-color:#fff;cursor:pointer;transition:width .15s,opacity .15s}
@@ -164,8 +164,32 @@
     seek.style.display = 'flex';
     seek.style.left = r.left + 'px';
     seek.style.width = r.width + 'px';
-    seek.style.top = (bottom - seek.offsetHeight) + 'px';
+    // nie zasłaniaj przycisków Instagrama na dole filmu (dźwięk, oznaczenia itp.) – stań nad nimi
+    const lift = igControlsTop(v, r, bottom);
+    seek.style.top = (Math.min(bottom, lift) - seek.offsetHeight) + 'px';
     return true;
+  }
+
+  // Najwyższy górny brzeg przycisków Instagrama w dolnym pasie filmu (odświeżane co 400 ms)
+  let ctrlCache = { v: null, t: 0, top: Infinity };
+  function igControlsTop(v, r, bottom) {
+    const now = performance.now();
+    if (ctrlCache.v === v && now - ctrlCache.t < 400) return ctrlCache.top;
+    let top = Infinity;
+    const band = 110; // jak wysoko nad dolną krawędzią szukać
+    const root = postContainerOf(v) || v.parentElement;
+    if (root) {
+      for (const el of root.querySelectorAll('button, [role="button"], svg[aria-label]')) {
+        if (seek.contains(el) || el.closest('.igm-dc, #igm-bar')) continue;
+        const b = el.getBoundingClientRect();
+        if (!b.width || !b.height || b.width > r.width * 0.6) continue;           // pomiń duże nakładki
+        if (b.left >= r.right || b.right <= r.left) continue;                      // poza filmem w poziomie
+        if (b.bottom > bottom + 2 || b.top < bottom - band) continue;              // tylko dolny pas filmu
+        if (b.top < top) top = b.top;
+      }
+    }
+    ctrlCache = { v, t: now, top: isFinite(top) ? top - 4 : Infinity };
+    return ctrlCache.top;
   }
 
   function renderSeek() {
