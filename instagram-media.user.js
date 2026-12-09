@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Instagram – kopiuj link / pobierz zdjęcia i wideo
 // @namespace    jakubjakubiak.instagram-media
-// @version      1.7.0
+// @version      1.8.0
 // @description  Pasek czasu z przewijaniem na filmach. Czyści linki z igsh (śladu Twojego konta). Pasek na zdjęciach i filmach Instagrama: kopiuj link, otwórz w pełnej rozdzielczości, pobierz. Karuzele: pobierz wszystko. Przywraca też prawy klik na zdjęciach.
 // @author       Jakub Jakubiak
 // @license      MIT
@@ -250,8 +250,12 @@
     const hasPost = postRef(current) ? '' : 'none';
     bar.querySelector('[data-act="all"]').style.display = hasPost;
     bar.querySelector('[data-act="post"]').style.display = hasPost;
+    // gdy post ma już ikony w kolumnie, nie dublujemy ich na pasku
     const pc = postContainerOf(current);
-    bar.querySelector('[data-act="embed"]').style.display = hasPost || (pc && pc.querySelector('[data-igm-dc]')) ? 'none' : '';
+    const side = !!(pc && pc.querySelector('[data-igm-side]'));
+    bar.querySelector('[data-act="embed"]').style.display = hasPost || side ? 'none' : '';
+    bar.querySelector('[data-act="post"]').style.display = hasPost || side ? 'none' : '';
+    bar.querySelector('[data-act="download"]').style.display = side ? 'none' : '';
   }
 
   let raf = 0;
@@ -476,22 +480,57 @@
     return best;
   }
 
-  function makeDcButton(vertical, container) {
+  const DL_SVG = '<svg aria-label="Pobierz" fill="none" height="24" width="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img"><path d="M12 3.5v11.5"/><path d="M7 10.5l5 5 5-5"/><path d="M4 17.5v1.5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1.5"/></svg>';
+  const LINK_SVG = '<svg aria-label="Kopiuj link" fill="none" height="24" width="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img"><path d="M9.5 14.5l5-5"/><path d="M11 6.5l1.2-1.2a4.2 4.2 0 0 1 6 6L17 12.5"/><path d="M13 17.5l-1.2 1.2a4.2 4.2 0 0 1-6-6L7 11.5"/></svg>';
+
+  // akcje ikon w kolumnie: kolejność = kolejność nad sercem
+  const SIDE = [
+    { key: 'dl', svg: DL_SVG, label: 'Pobierz', title: 'Pobierz zdjęcie / film' },
+    { key: 'link', svg: LINK_SVG, label: 'Link', title: 'Kopiuj czysty link do posta (bez śladu Twojego konta)' },
+    { key: 'dc', svg: DC_SVG, label: 'DC', title: 'Kopiuj link na Discorda (podgląd z filmem)' },
+  ];
+
+  async function sideAction(key, media, ref) {
+    if (key === 'dc') return copyEmbed(media, ref);
+    if (key === 'link') {
+      if (!ref) { toast('Nie znalazłem posta'); return false; }
+      GM_setClipboard(cleanIgUrl(ref.code ? `https://www.instagram.com/p/${ref.code}/` : location.href), 'text');
+      toast('Skopiowano czysty link do posta ✔');
+      return true;
+    }
+    if (key === 'dl') {
+      try {
+        let res;
+        if (media) res = await resolve(media);
+        else if (ref) { const post = await fetchPost(ref); res = post.list.length === 1 ? post.list[0] : { multi: post }; }
+        else { toast('Nie znalazłem posta'); return false; }
+        if (res.multi) showPanel(res.multi); else download(res.url, res.name, res.type);
+        return true;
+      } catch (err) {
+        toast('Nie udało się: ' + (err.message || err) + ' (zaloguj się na Instagram)');
+        return false;
+      }
+    }
+    return false;
+  }
+
+  function makeSideButton(def, vertical, container) {
     const b = document.createElement('div');
     b.className = 'igm-dc' + (vertical ? '' : ' row');
     b.setAttribute('role', 'button');
     b.tabIndex = 0;
-    b.title = 'Kopiuj link na Discorda (podgląd z filmem)';
-    b.dataset.igmDc = '1';
-    b.innerHTML = DC_SVG + '<span>DC</span>';
+    b.title = def.title;
+    b.dataset.igmSide = def.key;
+    if (def.key === 'dc') b.dataset.igmDc = '1';
+    b.innerHTML = def.svg + `<span>${def.label}</span>`;
     for (const ev of ['pointerdown', 'mousedown', 'mouseup', 'dblclick']) b.addEventListener(ev, e => e.stopPropagation(), true);
     b.addEventListener('click', async e => {
       e.preventDefault(); e.stopPropagation();
       const media = mediaIn(container) || mediaIn(postContainerOf(b));
       const ref = (media && postRef(media)) || (container && postRef(container));
-      if (await copyEmbed(media, ref)) {
+      if (await sideAction(def.key, media, ref) && def.key !== 'dl') {
         b.firstElementChild.outerHTML = OK_SVG;
-        setTimeout(() => { b.firstElementChild.outerHTML = DC_SVG; }, 1500);
+        setTimeout(() => { b.firstElementChild.outerHTML = def.svg; }, 1500);
       }
     }, true);
     return b;
@@ -511,17 +550,19 @@
       }
       if (!group || group === document.body) continue;
       btn.dataset.igmDcDone = '1';
-      if (group.querySelector(':scope > [data-igm-dc], :scope > * > [data-igm-dc]')) continue;
+      if (group.querySelector(':scope > [data-igm-side], :scope > * > [data-igm-side]')) continue;
       const kids = [...group.children];
       const r0 = kids[0].getBoundingClientRect(), r1 = (kids[1] || kids[0]).getBoundingClientRect();
       const vertical = Math.abs(r1.top - r0.top) > Math.abs(r1.left - r0.left);
-      const dc = makeDcButton(vertical, postContainerOf(group));
+      const container = postContainerOf(group);
+      const frag = document.createDocumentFragment();
+      for (const def of SIDE) frag.appendChild(makeSideButton(def, vertical, container));
       if (vertical) {
-        group.insertBefore(dc, item); // rolki: nad sercem
+        group.insertBefore(frag, item); // rolki: nad sercem
       } else {
         // feed: tuż za ikoną „Udostępnij” (samolocik), inaczej za sercem
         const share = kids.find(k => [...k.querySelectorAll('svg[aria-label]')].some(x => SHARE_RE.test(x.getAttribute('aria-label').trim())));
-        group.insertBefore(dc, (share || item).nextSibling);
+        group.insertBefore(frag, (share || item).nextSibling);
       }
     }
   }

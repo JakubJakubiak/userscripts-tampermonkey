@@ -35,7 +35,10 @@ Najedź na zdjęcie lub film – pojawi się pasek:
 - **🔗 Kopiuj** / **↗ Otwórz** / **⬇ Pobierz** – plik w pełnej rozdzielczości (filmy też)
 - **📚 Wszystkie** – wszystkie pliki z karuzeli + „Pobierz wszystkie”
 - **📋 Link do posta** – czysty `instagram.com/reel/KOD/`
-- **Ikona „DC” nad sercem** (rolki) / obok samolocika (feed) – kopiuje link `instagramfix.com/…`, na Discordzie/Telegramie pokazuje film
+- **Ikony nad sercem** (rolki) / obok samolocika (feed), w stylu Instagrama:
+  - **Pobierz** – zdjęcie/film (karuzela → okno z wyborem)
+  - **Link** – czysty `instagram.com/reel/KOD/`
+  - **DC** – link `instagramfix.com/…`, na Discordzie/Telegramie pokazuje film
 - **Pasek czasu na filmach** – klik lub przeciągnięcie przewija, podgląd czasu pod kursorem, kółko myszy = ±5 s
 
 Każdy skopiowany link (także przycisk „Kopiuj link” Instagrama i Ctrl+C) jest czyszczony z `igsh` / `igshid` / `utm_*` – nikt nie trafi po nim na Twoje konto. Przywraca też prawy klik na zdjęciach. Pobieranie filmów wymaga zalogowania.
