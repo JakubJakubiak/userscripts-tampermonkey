@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Instagram – kopiuj link / pobierz zdjęcia i wideo
 // @namespace    jakubjakubiak.instagram-media
-// @version      1.6.0
+// @version      1.7.0
 // @description  Pasek czasu z przewijaniem na filmach. Czyści linki z igsh (śladu Twojego konta). Pasek na zdjęciach i filmach Instagrama: kopiuj link, otwórz w pełnej rozdzielczości, pobierz. Karuzele: pobierz wszystko. Przywraca też prawy klik na zdjęciach.
 // @author       Jakub Jakubiak
 // @license      MIT
@@ -250,7 +250,8 @@
     const hasPost = postRef(current) ? '' : 'none';
     bar.querySelector('[data-act="all"]').style.display = hasPost;
     bar.querySelector('[data-act="post"]').style.display = hasPost;
-    bar.querySelector('[data-act="embed"]').style.display = hasPost;
+    const pc = postContainerOf(current);
+    bar.querySelector('[data-act="embed"]').style.display = hasPost || (pc && pc.querySelector('[data-igm-dc]')) ? 'none' : '';
   }
 
   let raf = 0;
@@ -415,6 +416,123 @@
     document.body.appendChild(p);
   }
 
+  /* ---------- link na Discorda ---------- */
+  async function embedUrl(media, ref) {
+    let url = cleanIgUrl(ref.code ? `https://www.instagram.com/p/${ref.code}/` : location.href, true);
+    if (ref.code) {
+      // serwis embed daje film tylko dla /reel/ – Instagram w feedzie podaje /p/ także dla filmów
+      let video = !!media && media.tagName === 'VIDEO', idx = 0;
+      try {
+        const post = await fetchPost(ref);
+        const vi = post.list.findIndex(m => m.type === 'video');
+        if (vi >= 0) { video = true; if (post.list.length > 1) idx = vi + 1; }
+      } catch { /* brak API – zostaje wykrycie po <video> */ }
+      if (video) url = `https://${EMBED_DOMAIN}/${idx ? 'p' : 'reel'}/${ref.code}/${idx ? '?img_index=' + idx : ''}`;
+    }
+    return url;
+  }
+  async function copyEmbed(media, ref) {
+    ref = ref || (media && postRef(media));
+    if (!ref) { toast('Nie znalazłem posta'); return false; }
+    GM_setClipboard(await embedUrl(media, ref), 'text');
+    toast('Skopiowano link na Discorda ✔');
+    return true;
+  }
+
+  /* ---------- ikona „Discord” nad sercem (styl Instagrama) ---------- */
+  const LIKE_RE = /^(like|unlike|lubię to!?|nie lubię( tego)?|anuluj polubienie|cofnij polubienie|polub)$/i;
+  const SHARE_RE = /^(share|share post|udostępnij|udostępnij post|wyślij)$/i;
+  // ogólna ikona „link + dymek” (rysowana jak ikony Instagrama: obrys 2px, 24×24)
+  const DC_SVG = '<svg aria-label="Kopiuj link na Discorda" fill="none" height="24" width="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img"><path d="M20.6 12.2a8.6 8.6 0 0 1-12.4 7.7L3 21l1.2-4.7A8.6 8.6 0 1 1 20.6 12.2z"/><path d="M10.4 13.6l3.2-3.2"/><path d="M9.6 11.2l-1 1a1.9 1.9 0 0 0 2.7 2.7l1-1"/><path d="M14.4 12.8l1-1a1.9 1.9 0 0 0-2.7-2.7l-1 1"/></svg>';
+  const OK_SVG = '<svg fill="none" height="24" width="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+  GM_addStyle(`
+    .igm-dc{display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;color:inherit;background:none;border:0;padding:8px;gap:4px;font:600 12px/1 system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+    .igm-dc svg{display:block;transition:opacity .15s,transform .15s}
+    .igm-dc:hover svg{opacity:.6}
+    .igm-dc:active svg{transform:scale(.88)}
+    .igm-dc.row{flex-direction:row;padding:8px}
+    .igm-dc.row span{display:none}
+  `);
+
+  // kontener posta, do którego należy kolumna/pasek ikon
+  function postContainerOf(node) {
+    let p = node;
+    for (let i = 0; i < 25 && p && p !== document.body; i++, p = p.parentElement) {
+      if (p.tagName === 'ARTICLE') return p;
+      if (p.querySelector('video') || [...p.querySelectorAll('img')].some(im => im.getBoundingClientRect().width >= MIN_SIZE)) return p;
+    }
+    return null;
+  }
+  function mediaIn(container) {
+    if (!container) return null;
+    const v = container.querySelector('video');
+    if (v) return v;
+    let best = null, area = 0;
+    for (const im of container.querySelectorAll('img')) {
+      const r = im.getBoundingClientRect(), a = r.width * r.height;
+      if (a > area && r.width >= MIN_SIZE) { area = a; best = im; }
+    }
+    return best;
+  }
+
+  function makeDcButton(vertical, container) {
+    const b = document.createElement('div');
+    b.className = 'igm-dc' + (vertical ? '' : ' row');
+    b.setAttribute('role', 'button');
+    b.tabIndex = 0;
+    b.title = 'Kopiuj link na Discorda (podgląd z filmem)';
+    b.dataset.igmDc = '1';
+    b.innerHTML = DC_SVG + '<span>DC</span>';
+    for (const ev of ['pointerdown', 'mousedown', 'mouseup', 'dblclick']) b.addEventListener(ev, e => e.stopPropagation(), true);
+    b.addEventListener('click', async e => {
+      e.preventDefault(); e.stopPropagation();
+      const media = mediaIn(container) || mediaIn(postContainerOf(b));
+      const ref = (media && postRef(media)) || (container && postRef(container));
+      if (await copyEmbed(media, ref)) {
+        b.firstElementChild.outerHTML = OK_SVG;
+        setTimeout(() => { b.firstElementChild.outerHTML = DC_SVG; }, 1500);
+      }
+    }, true);
+    return b;
+  }
+
+  function injectDcButtons() {
+    for (const svg of document.querySelectorAll('svg[aria-label]')) {
+      if (!LIKE_RE.test(svg.getAttribute('aria-label').trim())) continue;
+      const btn = svg.closest('[role="button"], button');
+      if (!btn || btn.dataset.igmDcDone) continue;
+      // grupa ikon = najbliższy przodek z ≥3 dziećmi zawierającymi ikonę
+      let item = btn, group = btn.parentElement;
+      while (group && group !== document.body) {
+        const kids = [...group.children].filter(k => k.querySelector('svg[aria-label]'));
+        if (kids.length >= 3) break;
+        item = group; group = group.parentElement;
+      }
+      if (!group || group === document.body) continue;
+      btn.dataset.igmDcDone = '1';
+      if (group.querySelector(':scope > [data-igm-dc], :scope > * > [data-igm-dc]')) continue;
+      const kids = [...group.children];
+      const r0 = kids[0].getBoundingClientRect(), r1 = (kids[1] || kids[0]).getBoundingClientRect();
+      const vertical = Math.abs(r1.top - r0.top) > Math.abs(r1.left - r0.left);
+      const dc = makeDcButton(vertical, postContainerOf(group));
+      if (vertical) {
+        group.insertBefore(dc, item); // rolki: nad sercem
+      } else {
+        // feed: tuż za ikoną „Udostępnij” (samolocik), inaczej za sercem
+        const share = kids.find(k => [...k.querySelectorAll('svg[aria-label]')].some(x => SHARE_RE.test(x.getAttribute('aria-label').trim())));
+        group.insertBefore(dc, (share || item).nextSibling);
+      }
+    }
+  }
+  let dcPending = false;
+  new MutationObserver(() => {
+    if (dcPending) return;
+    dcPending = true;
+    requestAnimationFrame(() => { dcPending = false; injectDcButtons(); });
+  }).observe(document.body, { childList: true, subtree: true });
+  injectDcButtons();
+
   // Kliknięcia w pasek nie mogą dojść do Instagrama (otworzyłby post / zatrzymał film)
   for (const ev of ['pointerdown', 'mousedown', 'mouseup', 'dblclick']) {
     bar.addEventListener(ev, e => { e.stopPropagation(); }, true);
@@ -425,24 +543,14 @@
     if (!btn || !current) return;
     const act = btn.dataset.act;
     try {
-      if (act === 'post' || act === 'embed') {
+      if (act === 'post') {
         const ref = postRef(current);
         if (!ref) return toast('Nie znalazłem posta');
-        let url = cleanIgUrl(ref.code ? `https://www.instagram.com/p/${ref.code}/` : location.href, act === 'embed');
-        if (act === 'embed' && ref.code) {
-          // serwis embed daje film tylko dla /reel/ – Instagram w feedzie podaje /p/ także dla filmów
-          let video = current.tagName === 'VIDEO', idx = 0;
-          try {
-            const post = await fetchPost(ref);
-            const vi = post.list.findIndex(m => m.type === 'video');
-            if (vi >= 0) { video = true; if (post.list.length > 1) idx = vi + 1; }
-          } catch { /* brak API – zostaje wykrycie po <video> */ }
-          if (video) url = `https://${EMBED_DOMAIN}/${idx ? 'p' : 'reel'}/${ref.code}/${idx ? '?img_index=' + idx : ''}`;
-        }
-        GM_setClipboard(url, 'text');
-        toast(act === 'embed' ? 'Skopiowano link na Discorda ✔' : 'Skopiowano czysty link do posta ✔');
+        GM_setClipboard(cleanIgUrl(ref.code ? `https://www.instagram.com/p/${ref.code}/` : location.href), 'text');
+        toast('Skopiowano czysty link do posta ✔');
         return;
       }
+      if (act === 'embed') return copyEmbed(current);
       if (act === 'all') {
         const ref = postRef(current);
         if (!ref) return toast('Nie znalazłem posta');

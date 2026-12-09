@@ -37,7 +37,7 @@ Hover over a photo or video to show a toolbar:
 - **🔗 Copy** / **↗ Open** / **⬇ Download** – the full-resolution file (videos too)
 - **📚 All** – every file from a carousel + "Download all"
 - **📋 Post link** – a clean `instagram.com/reel/CODE/`
-- **💬 For Discord** – `instagramfix.com/…`, which shows the video on Discord/Telegram
+- **"DC" icon above the heart** (reels) / next to the paper plane (feed) – copies an `instagramfix.com/…` link that shows the video on Discord/Telegram
 - **Seek bar on videos** – click or drag to scrub, time preview under the cursor, mouse wheel = ±5 s
 
 Every copied link (including Instagram's own "Copy link" button and Ctrl+C) is stripped of `igsh` / `igshid` / `utm_*`, so nobody can trace it back to your account. Right-click on photos works again. Downloading videos requires being logged in.
