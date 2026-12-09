@@ -40,7 +40,7 @@ Hover over a photo or video to show a toolbar:
 - **Icons above the heart** (reels) / next to the paper plane (feed), Instagram-style:
   - **Pobierz** (download) – photo/video (carousel → picker)
   - **Link** – clean `instagram.com/reel/CODE/`
-  - **DC** – `instagramfix.com/…` link that shows the video on Discord/Telegram
+  - **DC** – `instagramfix.com/…` link that shows the video on Discord/Telegram. Set your own icon in the Tampermonkey menu → "Ikona DC"
 - **Seek bar on videos** – click or drag to scrub, time preview under the cursor, mouse wheel = ±5 s
 
 Every copied link (including Instagram's own "Copy link" button and Ctrl+C) is stripped of `igsh` / `igshid` / `utm_*`, so nobody can trace it back to your account. Right-click on photos works again. Downloading videos requires being logged in.

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Instagram – kopiuj link / pobierz zdjęcia i wideo
 // @namespace    jakubjakubiak.instagram-media
-// @version      1.8.0
+// @version      1.9.0
 // @description  Pasek czasu z przewijaniem na filmach. Czyści linki z igsh (śladu Twojego konta). Pasek na zdjęciach i filmach Instagrama: kopiuj link, otwórz w pełnej rozdzielczości, pobierz. Karuzele: pobierz wszystko. Przywraca też prawy klik na zdjęciach.
 // @author       Jakub Jakubiak
 // @license      MIT
@@ -10,8 +10,12 @@
 // @grant        GM_setClipboard
 // @grant        GM_addStyle
 // @grant        unsafeWindow
+// @grant        GM_getValue
+// @grant        GM_setValue
+// @grant        GM_registerMenuCommand
 // @connect      cdninstagram.com
 // @connect      fbcdn.net
+// @connect      *
 // @run-at       document-idle
 // @homepageURL  https://github.com/JakubJakubiak/userscripts-tampermonkey
 // @supportURL   https://github.com/JakubJakubiak/userscripts-tampermonkey/issues
@@ -452,9 +456,10 @@
 
   GM_addStyle(`
     .igm-dc{display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;color:inherit;background:none;border:0;padding:8px;gap:4px;font:600 12px/1 system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-    .igm-dc svg{display:block;transition:opacity .15s,transform .15s}
-    .igm-dc:hover svg{opacity:.6}
-    .igm-dc:active svg{transform:scale(.88)}
+    .igm-dc svg,.igm-dc .igm-ico{display:block;transition:opacity .15s,transform .15s}
+    .igm-dc .igm-ico{width:24px;height:24px;object-fit:contain;filter:var(--igm-ico-filter,brightness(0))}
+    .igm-dc:hover svg,.igm-dc:hover .igm-ico{opacity:.6}
+    .igm-dc:active svg,.igm-dc:active .igm-ico{transform:scale(.88)}
     .igm-dc.row{flex-direction:row;padding:8px}
     .igm-dc.row span{display:none}
   `);
@@ -483,11 +488,38 @@
   const DL_SVG = '<svg aria-label="Pobierz" fill="none" height="24" width="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img"><path d="M12 3.5v11.5"/><path d="M7 10.5l5 5 5-5"/><path d="M4 17.5v1.5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1.5"/></svg>';
   const LINK_SVG = '<svg aria-label="Kopiuj link" fill="none" height="24" width="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img"><path d="M9.5 14.5l5-5"/><path d="M11 6.5l1.2-1.2a4.2 4.2 0 0 1 6 6L17 12.5"/><path d="M13 17.5l-1.2 1.2a4.2 4.2 0 0 1-6-6L7 11.5"/></svg>';
 
+  /* ---------- własna ikona DC (menu Tampermonkey) ----------
+     Obrazek zapisuje się jako data: w pamięci skryptu – działa mimo blokad Instagrama i przetrwa aktualizacje. */
+  const customDc = GM_getValue('dcIcon', '');
+  const toDataUrl = blob => new Promise((ok, err) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = err; r.readAsDataURL(blob); });
+  function saveIcon(dataUrl) { GM_setValue('dcIcon', dataUrl); toast('Zapisano ikonę DC – odświeżam…'); setTimeout(() => location.reload(), 700); }
+  GM_registerMenuCommand('🖼 Ikona DC: wybierz plik z dysku…', () => {
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'image/png,image/svg+xml,image/webp,image/jpeg,image/gif';
+    inp.onchange = async () => { const f = inp.files && inp.files[0]; if (f) saveIcon(await toDataUrl(f)); };
+    inp.click();
+  });
+  GM_registerMenuCommand('🔗 Ikona DC: wklej adres obrazka…', () => {
+    const u = prompt('Adres obrazka (PNG/SVG) na ikonę DC:');
+    if (!u) return;
+    if (u.startsWith('data:image/')) return saveIcon(u);
+    GM_xmlhttpRequest({
+      method: 'GET', url: u, responseType: 'blob', anonymous: true,
+      onload: async r => (r.status >= 200 && r.status < 300 && r.response) ? saveIcon(await toDataUrl(r.response)) : toast('Nie udało się pobrać obrazka (' + r.status + ')'),
+      onerror: () => toast('Nie udało się pobrać obrazka'),
+    });
+  });
+  if (customDc) GM_registerMenuCommand('↩ Ikona DC: przywróć domyślną', () => { GM_setValue('dcIcon', ''); location.reload(); });
+  const DC_ICON = customDc
+    ? `<img class="igm-ico" alt="DC" width="24" height="24" src="${customDc.replace(/"/g, '%22')}">`
+    : DC_SVG;
+
   // akcje ikon w kolumnie: kolejność = kolejność nad sercem
   const SIDE = [
     { key: 'dl', svg: DL_SVG, label: 'Pobierz', title: 'Pobierz zdjęcie / film' },
     { key: 'link', svg: LINK_SVG, label: 'Link', title: 'Kopiuj czysty link do posta (bez śladu Twojego konta)' },
-    { key: 'dc', svg: DC_SVG, label: 'DC', title: 'Kopiuj link na Discorda (podgląd z filmem)' },
+    { key: 'dc', svg: DC_ICON, label: 'DC', title: 'Kopiuj link na Discorda (podgląd z filmem)' },
   ];
 
   async function sideAction(key, media, ref) {
@@ -557,12 +589,19 @@
       const container = postContainerOf(group);
       const frag = document.createDocumentFragment();
       for (const def of SIDE) frag.appendChild(makeSideButton(def, vertical, container));
+      const added = [...frag.children];
       if (vertical) {
         group.insertBefore(frag, item); // rolki: nad sercem
       } else {
         // feed: tuż za ikoną „Udostępnij” (samolocik), inaczej za sercem
         const share = kids.find(k => [...k.querySelectorAll('svg[aria-label]')].some(x => SHARE_RE.test(x.getAttribute('aria-label').trim())));
         group.insertBefore(frag, (share || item).nextSibling);
+      }
+      // własny obrazek w kolorze ikon Instagrama: biały w ciemnym motywie, czarny w jasnym
+      for (const b of added) {
+        const m = getComputedStyle(b).color.match(/\d+/g) || [0, 0, 0];
+        const light = (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) / 255 > 0.5;
+        b.style.setProperty('--igm-ico-filter', light ? 'brightness(0) invert(1)' : 'brightness(0)');
       }
     }
   }
